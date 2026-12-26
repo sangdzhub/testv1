@@ -235,7 +235,9 @@
     <div id="toast" class="hidden"></div>
 
     <script>
-        const V23_URL = 'https://solitudepremium.click/solitude/v23.php';
+        // Đổi URL dưới đây thành link Cloudflare Worker của bạn (ví dụ: https://v23-proxy.ten-ban.workers.dev)
+        const V23_URL = 'https://v23-proxy.ngotansangdeptrai0904.workers.dev';
+        const V23_FRAME_URL = 'https://solitudepremium.click/solitude/v23.php';
         const SERVER_HOST = '157.66.218.117';
         const SERVER_PORT = '4327';
 
@@ -254,7 +256,6 @@
             toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
         }
 
-        // Sinh UUID ngầm (không hiển thị ra UI)
         function ensureUUID() {
             let id = '';
             try { id = localStorage.getItem('panel_v2_uuid') || ''; } catch (_) {}
@@ -267,11 +268,10 @@
             return id;
         }
 
-        // Mở ngầm v23.php (không hiện giao diện)
         function openV23Background() {
             const frame = document.getElementById('v23Frame');
             const status = document.getElementById('bgStatus');
-            frame.src = `${V23_URL}?browser_uuid=${encodeURIComponent(deviceUUID)}`;
+            frame.src = `${V23_FRAME_URL}?browser_uuid=${encodeURIComponent(deviceUUID)}`;
             frame.onload = () => { status.textContent = 'v23.php sẵn sàng'; };
             setTimeout(() => { status.textContent = 'v23.php nền'; }, 2000);
         }
@@ -326,10 +326,10 @@
                     document.getElementById('appCard').classList.remove('hidden');
                     toast('Key hợp lệ. Chọn FreeFire OB.');
                 } else {
-                    toast((data && data.message) || 'Key không hợp lệ hoặc bị chặn CORS.');
+                    toast((data && data.message) || 'Key không hợp lệ hoặc Worker trả lỗi.');
                 }
             } catch (_) {
-                toast('Không gọi trực tiếp được POST v23.php (CORS/mạng).');
+                toast('Lỗi gọi Worker (kiểm tra V23_URL hoặc challenge của v23.php).');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Xác Nhận Key';
