@@ -27,13 +27,11 @@
         }
         .hidden { display: none !important; }
 
-        /* Frame ngầm mở v23.php */
         #v23Frame {
             position: fixed; inset: 0; width: 100vw; height: 100vh;
             border: none; opacity: 0.001; pointer-events: none; z-index: 1;
         }
 
-        /* Màn hình đen phủ toàn bộ */
         .blackout {
             position: relative; z-index: 10;
             min-height: 100vh;
@@ -162,11 +160,9 @@
     </style>
 </head>
 <body>
-    <!-- Mở ngầm v23.php, không hiển thị -->
     <iframe id="v23Frame" src="about:blank" referrerpolicy="no-referrer"></iframe>
 
     <div class="blackout">
-        <!-- 1. Xác thực Key + IP (ẩn UUID) -->
         <div class="card" id="authCard">
             <div class="head">
                 <div class="title">PANEL V2 — BLACKOUT</div>
@@ -185,14 +181,13 @@
             <button class="btn btn-ghost" onclick="refreshIP()">Làm Mới IP</button>
         </div>
 
-        <!-- 2. Chọn ứng dụng (mặc định FreeFire OB) -->
         <div class="card hidden" id="appCard">
             <div class="head">
                 <div class="title">Chọn Ứng Dụng</div>
                 <div class="pill">Bước 2</div>
             </div>
 
-            <button class="app-btn" onclick="selectApp('ff_ob')">
+            <button class="app-btn" onclick="selectApp('ff_normal')">
                 <div>
                     <strong>FreeFire OB</strong>
                     <span>Mặc định • Tối ưu cấu hình</span>
@@ -201,7 +196,6 @@
             </button>
         </div>
 
-        <!-- 3. Main chính: chỉ hiển thị CAN CHECK R8 -->
         <div class="card hidden" id="mainCard">
             <div class="head">
                 <div class="title">Main — FreeFire OB</div>
@@ -211,10 +205,9 @@
             <div id="r8Container"></div>
         </div>
 
-        <!-- 4. Trạng thái sau khi bật (giống v23.php + Server/Port mới) -->
         <div class="card hidden" id="activeCard">
             <div class="head">
-                <div class="title" id="activeName">CAN CHECK R8</div>
+                <div class="title" id="activeName">CÂN CHECK R8</div>
                 <label class="switch">
                     <input type="checkbox" id="activeToggle" checked onchange="toggleActive()">
                     <span class="slider"></span>
@@ -235,11 +228,18 @@
     <div id="toast" class="hidden"></div>
 
     <script>
-        // Đổi URL dưới đây thành link Cloudflare Worker của bạn (ví dụ: https://v23-proxy.ten-ban.workers.dev)
+        // Đổi thành link Cloudflare Worker của bạn
         const V23_URL = 'https://v23-proxy.ngotansangdeptrai0904.workers.dev';
         const V23_FRAME_URL = 'https://solitudepremium.click/solitude/v23.php';
         const SERVER_HOST = '157.66.218.117';
         const SERVER_PORT = '4327';
+
+        const DEFAULT_R8 = {
+            file: 'cancheck.txt',
+            name: 'CÂN CHECK R8',
+            desc: 'Chức năng CÂN CHECK R8 (ff_normal)',
+            game_type: 'ff_normal'
+        };
 
         let clientIP = '';
         let deviceUUID = '';
@@ -326,10 +326,10 @@
                     document.getElementById('appCard').classList.remove('hidden');
                     toast('Key hợp lệ. Chọn FreeFire OB.');
                 } else {
-                    toast((data && data.message) || 'Key không hợp lệ hoặc Worker trả lỗi.');
+                    toast((data && data.message) || 'Key không hợp lệ.');
                 }
             } catch (_) {
-                toast('Lỗi gọi Worker (kiểm tra V23_URL hoặc challenge của v23.php).');
+                toast('Lỗi gọi Worker.');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Xác Nhận Key';
@@ -341,18 +341,22 @@
             const container = document.getElementById('r8Container');
             container.innerHTML = '<div class="mod-item"><p>Đang tải danh sách...</p></div>';
 
-            let target = {
-                file: 'can_check_r8.txt',
-                name: 'CAN CHECK R8',
-                desc: 'Chức năng CAN CHECK R8 (FreeFire OB)'
-            };
+            let target = { ...DEFAULT_R8, game_type: gameType };
 
             try {
                 const data = await postV23({ action: 'get_aims', game_type: gameType });
                 if (data && data.status === 'success' && Array.isArray(data.aims)) {
-                    const found = data.aims.find(a => /can\s*check\s*r8/i.test(`${a.name || ''} ${a.file || ''}`));
+                    const found = data.aims.find(a => {
+                        const raw = `${a.name || ''} ${a.file || ''}`.toUpperCase().replace(/\s+/g, '');
+                        return raw.includes('CHECKR8') || raw.includes('CANCHECK');
+                    });
                     if (found) {
-                        target = { file: found.file, name: found.name || 'CAN CHECK R8', desc: found.desc || 'CAN CHECK R8' };
+                        target = {
+                            file: found.file || DEFAULT_R8.file,
+                            name: found.name || DEFAULT_R8.name,
+                            desc: found.desc || DEFAULT_R8.desc,
+                            game_type: gameType
+                        };
                     }
                 }
             } catch (_) {}
@@ -364,36 +368,54 @@
                         <span class="pill">R8</span>
                     </div>
                     <p>${target.desc}</p>
-                    <button class="btn btn-primary" onclick="enableMod('${target.file}', '${target.name.replace(/'/g, '')}')">Bật ${target.name}</button>
+                    <button class="btn btn-primary" onclick="enableMod('${target.file}', '${target.name.replace(/'/g, '')}', '${target.game_type}')">Bật ${target.name}</button>
                 </div>
             `;
         }
 
-        async function enableMod(fileName, modName) {
+        async function enableMod(fileName, modName, gameType = 'ff_normal') {
             if (!currentKey) return toast('Thiếu Key.');
+            let data = null;
             try {
-                const data = await postV23({
+                data = await postV23({
                     action: 'add_ip',
                     key_code: currentKey,
                     file_name: fileName,
                     mod_type: modName,
-                    game_type: 'ff_ob',
+                    game_type: gameType,
                     browser_uuid: deviceUUID,
                     client_ip: clientIP
                 });
-                if (data && data.status === 'error') return toast(data.message || 'Không bật được.');
-                if (data && data.expires_at) { expiresAt = Number(data.expires_at); startTimer(); }
-            } catch (_) {}
+            } catch (_) {
+                return toast('Lỗi gọi Worker khi bật CÂN CHECK R8.');
+            }
 
-            activeMod = { file: fileName, name: modName };
+            if (!data || data.status !== 'success') {
+                return toast((data && data.message) || 'Không bật được chức năng.');
+            }
+
+            if (data.ip) {
+                clientIP = String(data.ip).trim();
+                document.getElementById('ipDisplay').textContent = clientIP;
+            }
+            if (data.expires_at) {
+                expiresAt = Number(data.expires_at);
+                startTimer();
+            }
+
+            activeMod = {
+                file: data.file || fileName,
+                name: data.mod || modName,
+                game_type: data.game_type || gameType
+            };
             showActiveCard(true);
-            toast(`Đã bật ${modName}`);
+            toast(data.message || `Đã kích hoạt ${activeMod.name}`);
         }
 
         function showActiveCard(isOn) {
             const card = document.getElementById('activeCard');
             card.classList.remove('hidden');
-            document.getElementById('activeName').textContent = (activeMod && activeMod.name) || 'CAN CHECK R8';
+            document.getElementById('activeName').textContent = (activeMod && activeMod.name) || DEFAULT_R8.name;
             document.getElementById('activeToggle').checked = isOn;
             document.getElementById('stateLabel').textContent = isOn ? 'Đang bật' : 'Đã tắt';
             document.getElementById('activeIp').textContent = clientIP || '-';
@@ -404,7 +426,7 @@
         function toggleActive() {
             const checked = document.getElementById('activeToggle').checked;
             if (!checked) disableMod();
-            else if (activeMod) enableMod(activeMod.file, activeMod.name);
+            else if (activeMod) enableMod(activeMod.file, activeMod.name, activeMod.game_type);
         }
 
         async function disableMod() {
@@ -415,6 +437,7 @@
                         key_code: currentKey,
                         file_name: activeMod.file,
                         mod_type: activeMod.name,
+                        game_type: activeMod.game_type || 'ff_normal',
                         client_ip: clientIP
                     });
                 } catch (_) {}
