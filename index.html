@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PANEL V2 — ZENIS</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #000000;
+            --card: #090b10;
+            --border: rgba(0, 243, 255, 0.28);
+            --cyan: #00f3ff;
+            --purple: #9d00ff;
+            --danger: #ff2a6d;
+            --ok: #00ff88;
+            --text: #eef6ff;
+            --muted: #7c879c;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            overflow-x: hidden;
+        }
+        .hidden { display: none !important; }
+
+        /* Frame ngầm mở v23.php */
+        #v23Frame {
+            position: fixed; inset: 0; width: 100vw; height: 100vh;
+            border: none; opacity: 0.001; pointer-events: none; z-index: 1;
+        }
+
+        /* Màn hình đen phủ toàn bộ */
+        .blackout {
+            position: relative; z-index: 10;
+            min-height: 100vh;
+            background: radial-gradient(circle at 50% 0%, #0d111d 0%, #000000 72%);
+            padding: 20px 14px 44px;
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
+        }
+
+        .card {
+            width: 100%; max-width: 460px;
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 0 28px rgba(0, 243, 255, 0.09);
+        }
+
+        .head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding-bottom: 12px; margin-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px; font-weight: 900; letter-spacing: 0.1em;
+            color: var(--cyan);
+        }
+        .pill {
+            font-size: 10px; padding: 4px 9px; border-radius: 99px;
+            background: rgba(0, 243, 255, 0.1); border: 1px solid var(--border);
+            color: var(--cyan); white-space: nowrap;
+        }
+
+        .ip-box {
+            background: #04060a;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 11px 13px;
+            margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .ip-box small { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+        .ip-box strong { font-size: 13px; color: var(--cyan); }
+
+        label { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+        input {
+            width: 100%; padding: 12px 13px; border-radius: 12px;
+            background: #04060a; border: 1.5px solid var(--border);
+            color: #fff; font-family: inherit; font-size: 12px; outline: none;
+            margin-bottom: 11px;
+        }
+        input:focus { border-color: var(--cyan); }
+
+        .btn {
+            width: 100%; padding: 13px 14px; border-radius: 12px; border: none;
+            font-family: 'Orbitron', sans-serif; font-size: 11.5px; font-weight: 900;
+            letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            color: #000;
+        }
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text);
+            margin-top: 8px;
+        }
+        .btn-danger {
+            background: rgba(255, 42, 109, 0.14);
+            border: 1px solid rgba(255, 42, 109, 0.45);
+            color: #ff7aa6;
+            margin-top: 8px;
+        }
+
+        .app-btn {
+            width: 100%; padding: 14px; border-radius: 14px;
+            background: #050811; border: 1.5px solid var(--cyan);
+            color: #fff; text-align: left; cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .app-btn strong { display: block; font-size: 13px; color: var(--cyan); }
+        .app-btn span { font-size: 10.5px; color: var(--muted); }
+
+        .mod-item {
+            background: #050811;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+        .mod-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+        .mod-top strong { font-size: 13px; color: #fff; }
+        .mod-item p { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+
+        .status-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 11.5px;
+        }
+        .status-row:last-of-type { border-bottom: none; }
+        .status-row span { color: var(--muted); }
+        .status-row strong { color: var(--cyan); }
+
+        .switch { position: relative; display: inline-block; width: 48px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; inset: 0; cursor: pointer; border-radius: 99px;
+            background: #1f2636; transition: 0.25s;
+        }
+        .slider::before {
+            content: ''; position: absolute; width: 20px; height: 20px; left: 4px; bottom: 4px;
+            border-radius: 50%; background: #fff; transition: 0.25s;
+        }
+        input:checked + .slider { background: var(--ok); }
+        input:checked + .slider::before { transform: translateX(20px); }
+
+        #toast {
+            position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+            background: #0d1322; border: 1.5px solid var(--cyan); color: #fff;
+            padding: 10px 16px; border-radius: 12px; font-size: 11.5px;
+            z-index: 99; max-width: 92vw; text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Mở ngầm v23.php, không hiển thị -->
+    <iframe id="v23Frame" src="about:blank" referrerpolicy="no-referrer"></iframe>
+
+    <div class="blackout">
+        <!-- 1. Xác thực Key + IP (ẩn UUID) -->
+        <div class="card" id="authCard">
+            <div class="head">
+                <div class="title">PANEL V2 — BLACKOUT</div>
+                <div class="pill" id="bgStatus">Đang mở v23.php</div>
+            </div>
+
+            <div class="ip-box">
+                <small>IP Hiện Tại</small>
+                <strong id="ipDisplay">Đang lấy...</strong>
+            </div>
+
+            <label for="keyInput">Nhập Key</label>
+            <input type="text" id="keyInput" placeholder="SOVEREIGN-XXXX-XXXX-XXXX" autocomplete="off">
+
+            <button class="btn btn-primary" id="btnVerify" onclick="verifyKey()">Xác Nhận Key</button>
+            <button class="btn btn-ghost" onclick="refreshIP()">Làm Mới IP</button>
+        </div>
+
+        <!-- 2. Chọn ứng dụng (mặc định FreeFire OB) -->
+        <div class="card hidden" id="appCard">
+            <div class="head">
+                <div class="title">Chọn Ứng Dụng</div>
+                <div class="pill">Bước 2</div>
+            </div>
+
+            <button class="app-btn" onclick="selectApp('ff_ob')">
+                <div>
+                    <strong>FreeFire OB</strong>
+                    <span>Mặc định • Tối ưu cấu hình</span>
+                </div>
+                <span>CHỌN →</span>
+            </button>
+        </div>
+
+        <!-- 3. Main chính: chỉ hiển thị CAN CHECK R8 -->
+        <div class="card hidden" id="mainCard">
+            <div class="head">
+                <div class="title">Main — FreeFire OB</div>
+                <div class="pill" id="countdownText">--:--:--</div>
+            </div>
+
+            <div id="r8Container"></div>
+        </div>
+
+        <!-- 4. Trạng thái sau khi bật (giống v23.php + Server/Port mới) -->
+        <div class="card hidden" id="activeCard">
+            <div class="head">
+                <div class="title" id="activeName">CAN CHECK R8</div>
+                <label class="switch">
+                    <input type="checkbox" id="activeToggle" checked onchange="toggleActive()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="status-row"><span>Trạng thái</span><strong id="stateLabel">Đang bật</strong></div>
+            <div class="status-row"><span>IP</span><strong id="activeIp">-</strong></div>
+            <div class="status-row"><span>Server</span><strong id="serverHost">157.66.218.117</strong></div>
+            <div class="status-row"><span>Port</span><strong id="serverPort">4327</strong></div>
+            <div class="status-row"><span>Thời hạn</span><strong id="activeTimer">--:--:--</strong></div>
+
+            <button class="btn btn-ghost" onclick="resetIP()">Reset IP</button>
+            <button class="btn btn-danger" onclick="disableMod()">Tắt Chức Năng</button>
+        </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+
+    <script>
+        const V23_URL = 'https://solitudepremium.click/solitude/v23.php';
+        const SERVER_HOST = '157.66.218.117';
+        const SERVER_PORT = '4327';
+
+        let clientIP = '';
+        let deviceUUID = '';
+        let currentKey = '';
+        let expiresAt = 0;
+        let timerId = null;
+        let activeMod = null;
+
+        function toast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+
+        // Sinh UUID ngầm (không hiển thị ra UI)
+        function ensureUUID() {
+            let id = '';
+            try { id = localStorage.getItem('panel_v2_uuid') || ''; } catch (_) {}
+            if (!/^ZENIS-[0-9A-F]{8}-[0-9A-F]{4}$/.test(id)) {
+                const hex = Array.from({ length: 12 }, () => Math.floor(Math.random() * 16).toString(16).toUpperCase()).join('');
+                id = `ZENIS-${hex.slice(0, 8)}-${hex.slice(8, 12)}`;
+                try { localStorage.setItem('panel_v2_uuid', id); } catch (_) {}
+            }
+            deviceUUID = id;
+            return id;
+        }
+
+        // Mở ngầm v23.php (không hiện giao diện)
+        function openV23Background() {
+            const frame = document.getElementById('v23Frame');
+            const status = document.getElementById('bgStatus');
+            frame.src = `${V23_URL}?browser_uuid=${encodeURIComponent(deviceUUID)}`;
+            frame.onload = () => { status.textContent = 'v23.php sẵn sàng'; };
+            setTimeout(() => { status.textContent = 'v23.php nền'; }, 2000);
+        }
+
+        async function refreshIP() {
+            const disp = document.getElementById('ipDisplay');
+            disp.textContent = 'Đang lấy...';
+            const apis = [
+                'https://api4.ipify.org?format=json',
+                'https://api.ipify.org?format=json',
+                'https://ipinfo.io/json'
+            ];
+            for (const url of apis) {
+                try {
+                    const r = await fetch(url, { cache: 'no-store' });
+                    const d = await r.json();
+                    if (d && d.ip) {
+                        clientIP = String(d.ip).trim();
+                        disp.textContent = clientIP;
+                        return;
+                    }
+                } catch (_) {}
+            }
+            disp.textContent = 'Không lấy được IP';
+        }
+
+        async function postV23(payload) {
+            const fd = new FormData();
+            Object.entries(payload).forEach(([k, v]) => fd.append(k, v));
+            const r = await fetch(V23_URL, { method: 'POST', body: fd });
+            return await r.json();
+        }
+
+        async function verifyKey() {
+            const key = document.getElementById('keyInput').value.trim();
+            if (!key) return toast('Nhập Key trước.');
+            const btn = document.getElementById('btnVerify');
+            btn.disabled = true;
+            btn.textContent = 'Đang xác nhận...';
+
+            try {
+                const data = await postV23({
+                    action: 'check_key',
+                    key_code: key,
+                    browser_uuid: deviceUUID,
+                    client_ip: clientIP
+                });
+                if (data && data.status === 'success') {
+                    currentKey = key;
+                    expiresAt = Number(data.expires_at || 0);
+                    startTimer();
+                    document.getElementById('appCard').classList.remove('hidden');
+                    toast('Key hợp lệ. Chọn FreeFire OB.');
+                } else {
+                    toast((data && data.message) || 'Key không hợp lệ hoặc bị chặn CORS.');
+                }
+            } catch (_) {
+                toast('Không gọi trực tiếp được POST v23.php (CORS/mạng).');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xác Nhận Key';
+            }
+        }
+
+        async function selectApp(gameType) {
+            document.getElementById('mainCard').classList.remove('hidden');
+            const container = document.getElementById('r8Container');
+            container.innerHTML = '<div class="mod-item"><p>Đang tải danh sách...</p></div>';
+
+            let target = {
+                file: 'can_check_r8.txt',
+                name: 'CAN CHECK R8',
+                desc: 'Chức năng CAN CHECK R8 (FreeFire OB)'
+            };
+
+            try {
+                const data = await postV23({ action: 'get_aims', game_type: gameType });
+                if (data && data.status === 'success' && Array.isArray(data.aims)) {
+                    const found = data.aims.find(a => /can\s*check\s*r8/i.test(`${a.name || ''} ${a.file || ''}`));
+                    if (found) {
+                        target = { file: found.file, name: found.name || 'CAN CHECK R8', desc: found.desc || 'CAN CHECK R8' };
+                    }
+                }
+            } catch (_) {}
+
+            container.innerHTML = `
+                <div class="mod-item">
+                    <div class="mod-top">
+                        <strong>${target.name}</strong>
+                        <span class="pill">R8</span>
+                    </div>
+                    <p>${target.desc}</p>
+                    <button class="btn btn-primary" onclick="enableMod('${target.file}', '${target.name.replace(/'/g, '')}')">Bật ${target.name}</button>
+                </div>
+            `;
+        }
+
+        async function enableMod(fileName, modName) {
+            if (!currentKey) return toast('Thiếu Key.');
+            try {
+                const data = await postV23({
+                    action: 'add_ip',
+                    key_code: currentKey,
+                    file_name: fileName,
+                    mod_type: modName,
+                    game_type: 'ff_ob',
+                    browser_uuid: deviceUUID,
+                    client_ip: clientIP
+                });
+                if (data && data.status === 'error') return toast(data.message || 'Không bật được.');
+                if (data && data.expires_at) { expiresAt = Number(data.expires_at); startTimer(); }
+            } catch (_) {}
+
+            activeMod = { file: fileName, name: modName };
+            showActiveCard(true);
+            toast(`Đã bật ${modName}`);
+        }
+
+        function showActiveCard(isOn) {
+            const card = document.getElementById('activeCard');
+            card.classList.remove('hidden');
+            document.getElementById('activeName').textContent = (activeMod && activeMod.name) || 'CAN CHECK R8';
+            document.getElementById('activeToggle').checked = isOn;
+            document.getElementById('stateLabel').textContent = isOn ? 'Đang bật' : 'Đã tắt';
+            document.getElementById('activeIp').textContent = clientIP || '-';
+            document.getElementById('serverHost').textContent = SERVER_HOST;
+            document.getElementById('serverPort').textContent = SERVER_PORT;
+        }
+
+        function toggleActive() {
+            const checked = document.getElementById('activeToggle').checked;
+            if (!checked) disableMod();
+            else if (activeMod) enableMod(activeMod.file, activeMod.name);
+        }
+
+        async function disableMod() {
+            if (activeMod && currentKey) {
+                try {
+                    await postV23({
+                        action: 'remove_ip',
+                        key_code: currentKey,
+                        file_name: activeMod.file,
+                        mod_type: activeMod.name,
+                        client_ip: clientIP
+                    });
+                } catch (_) {}
+            }
+            showActiveCard(false);
+            toast('Đã tắt chức năng.');
+        }
+
+        async function resetIP() {
+            if (!currentKey) return toast('Chưa có Key.');
+            try {
+                await postV23({
+                    action: 'reset_ip',
+                    key_code: currentKey,
+                    client_ip: clientIP,
+                    browser_uuid: deviceUUID
+                });
+            } catch (_) {}
+            await refreshIP();
+            showActiveCard(Boolean(activeMod && document.getElementById('activeToggle').checked));
+            toast('Đã reset IP.');
+        }
+
+        function startTimer() {
+            clearInterval(timerId);
+            if (!expiresAt) return;
+            const tick = () => {
+                const rem = Math.max(0, expiresAt - Math.floor(Date.now() / 1000));
+                const h = String(Math.floor(rem / 3600)).padStart(2, '0');
+                const m = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+                const s = String(rem % 60).padStart(2, '0');
+                const txt = rem > 0 ? `${h}:${m}:${s}` : 'HẾT HẠN';
+                document.getElementById('countdownText').textContent = txt;
+                document.getElementById('activeTimer').textContent = txt;
+            };
+            tick();
+            timerId = setInterval(tick, 1000);
+        }
+
+        ensureUUID();
+        openV23Background();
+        refreshIP();
+    </script>
+</body>
+</html>
